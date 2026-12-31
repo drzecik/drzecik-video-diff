@@ -4,8 +4,9 @@
 BEFORE and AFTER are decoded with FFmpeg into small thumbnails that are read as a
 stream. The tool aligns the two versions first, so an inserted or removed passage does
 not mark the rest of the video as changed. Then it compares the aligned frames block by
-block and reports where they differ. Sound is compared more coarsely, along the
-alignment found in the image.
+block and reports where they differ. A slight shift of a colour edge, which scaling and
+encoders cause, is not reported. Sound is compared more coarsely, along the alignment
+found in the image.
 
 How the alignment works:
 1. Anchors: short changes in the coarse image structure vote for time offsets.
@@ -102,6 +103,9 @@ SIGNATURE_BYTES = SIGNATURE_COLUMNS * SIGNATURE_ROWS
 DEFAULT_RATE = Fraction(25)
 MAX_AUTO_FPS = 30
 DEFAULT_THRESHOLD = 4.0
+# Scaling can move a colour edge by about this part of a thumbnail pixel. Colour has a
+# quarter of the pixels, so it suffers more than brightness, which gets no tolerance.
+COLOUR_EDGE_SHIFT = 1 / 8
 
 # Alignment.
 STEPS_PER_SECOND = 6
@@ -1127,6 +1131,36 @@ class Comparison:
     warnings: Warnings = field(default_factory=list)
 
 
+def colour_difference(
+    first: bytes, second: bytes, differences: Sequence[int], position: int, limit: float
+) -> float:
+    """Average the two pixels of a colour block. Return 0 if a slight shift explains them.
+
+    Scaling and encoders place colour edges slightly differently. An edge has to be in
+    both pictures at the same place, so new and removed objects count in full.
+    """
+    value = (differences[position] + differences[position + 1]) / 2
+    if value <= limit:
+        return value
+    width = WIDTH // 2
+    start = LUMA_BYTES + (position - LUMA_BYTES) // CHROMA_BYTES * CHROMA_BYTES
+    rest = 0.0
+    for place in (position, position + 1):
+        row, column = divmod(place - start, width)
+        near = []
+        if column > 0:
+            near.append(place - 1)
+        if column < width - 1:
+            near.append(place + 1)
+        if row > 0:
+            near.append(place - width)
+        if row < HEIGHT // 2 - 1:
+            near.append(place + width)
+        step = min(max(abs(image[place] - image[x]) for x in near) for image in (first, second))
+        rest += max(0.0, differences[place] - COLOUR_EDGE_SHIFT * step)
+    return value if rest / 2 > limit else 0.0
+
+
 def frame_difference(first: bytes, second: bytes, limit: float) -> Optional[Difference]:
     """List the blocks whose mean difference in brightness or colour is above the limit."""
     differences = list(map(abs, map(sub, first, second)))
@@ -1149,8 +1183,8 @@ def frame_difference(first: bytes, second: bytes, limit: float) -> Optional[Diff
             x = 2 * column
             value = max(
                 sum(columns[2 * x : 2 * x + 4]) / 8,
-                (differences[u + x] + differences[u + x + 1]) / 2,
-                (differences[v + x] + differences[v + x + 1]) / 2,
+                colour_difference(first, second, differences, u + x, limit),
+                colour_difference(first, second, differences, v + x, limit),
             )
             if value > limit:
                 blocks.append((row, column))

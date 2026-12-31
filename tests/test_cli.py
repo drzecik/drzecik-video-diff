@@ -458,6 +458,41 @@ class AlignmentTests(unittest.TestCase):
         changes, _, _ = self.compare(self.moving, after)
         self.assertEqual(changes, [("modified", (30, 60), (30, 60))])
 
+    def with_colour_edge(self, *edge):
+        """Add a vertical colour edge. The arguments are its pixels in columns 25 to 27."""
+        row = bytes([222] * 25 + list(edge) + [16] * 4)
+        return [frame[:2880] + row * 18 for frame in self.moving]
+
+    def test_slight_shift_of_a_colour_edge_is_not_a_change(self):
+        before = self.with_colour_edge(222, 182, 16)
+        # The edge moves by 0.15 of a pixel to the left or to the right.
+        for edge in ((216, 157, 16), (222, 188, 41)):
+            with self.subTest(edge=edge):
+                after = self.with_colour_edge(*edge)
+                pairs = list(zip(before[0][2880:2912], after[0][2880:2912]))
+                means = [
+                    sum(abs(a - b) for a, b in pairs[x : x + 2]) / 2 for x in range(0, 32, 2)
+                ]
+                self.assertGreater(max(means), 10.2)
+                self.assertEqual(self.compare(before, after)[:2], ([], set()))
+                self.assertEqual(self.compare(after, before)[:2], ([], set()))
+
+    def test_real_colour_changes_at_an_edge_are_found(self):
+        before = self.with_colour_edge(222, 182, 16)
+        flat = self.with_colour_edge(222, 222, 222)
+        for edge in ((222, 110, 16), (222, 182, 80), (150, 182, 16)):
+            with self.subTest(edge=edge):
+                changed = self.with_colour_edge(*edge)
+                after = before[:30] + changed[30:60] + before[60:]
+                changes, _, result = self.compare(before, after)
+                self.assertEqual(changes, [("modified", (30, 60), (30, 60))])
+                self.assertEqual(result.changes[0].scope, "local")
+        # A weak mark that is only in one version gets no tolerance at all.
+        mark = self.with_colour_edge(222, 200, 222)
+        for frames, others in ((flat, mark), (mark, flat)):
+            changes, _, _ = self.compare(frames, frames[:30] + others[30:60] + frames[60:])
+            self.assertEqual(changes, [("modified", (30, 60), (30, 60))])
+
     def test_static_picture_reports_ambiguous_position(self):
         still = [picture(0)] * 60
         changes, warnings, result = self.compare(still, still + still[:24])
