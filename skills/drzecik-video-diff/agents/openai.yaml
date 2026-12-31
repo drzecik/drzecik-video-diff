@@ -1,0 +1,5 @@
+interface:
+  display_name: "VideoDiff"
+  short_description: "Locate edits between two exported videos"
+  brand_color: "#C54F19"
+  default_prompt: "Use $drzecik-video-diff. Compare these two exports and give me the time ranges to inspect."

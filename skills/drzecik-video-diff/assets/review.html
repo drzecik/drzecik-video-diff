@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/0UfRNLt0GRZcuA0F2waG6i4PhjCP54oTu/aPw/iPpY='; style-src 'unsafe-inline'; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>VideoDiff · Local review</title>
+<style>
+:root{
+  color-scheme:dark;--base:#111416;--surface:#191d21;--up:#242a30;--edge:#394147;
+  --text:#f2f6f7;--sub:#b0bec6;--ink:#071c18;--mint:#77e3cc;--gold:#ffca81;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--base);color:var(--text);accent-color:var(--mint);
+  font-variant-numeric:tabular-nums;scrollbar-color:#586772 var(--base)
+}
+*{box-sizing:border-box}
+body,h1,h2,p,figure,ol{margin:0}
+::selection{background:var(--mint);color:var(--ink)}
+button,input{font:inherit}
+button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:40px;padding:8px 13px;border:1px solid #536069;border-radius:6px;
+  color:var(--text);background:var(--up);font-size:.875rem;font-weight:600;cursor:pointer
+}
+button:hover:enabled{background:#32404a;border-color:#a6bbc9}
+button.primary{color:var(--ink);background:var(--mint);border-color:transparent}
+button.primary:hover:enabled{background:#9df6e3;border-color:transparent}
+button:disabled{opacity:.52;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible,video:focus-visible,ol:focus-visible{
+  outline:3px solid #ffd491;outline-offset:3px
+}
+[hidden]{display:none!important}
+svg{display:block;flex-shrink:0}
+.wrap{max-width:1512px;padding:0 clamp(16px,3.8vw,60px);margin:auto}
+header{border-bottom:1px solid var(--edge)}
+header .wrap,.bar,.actions,.tools,.lead,.rail-head,.note,.switches,figcaption,.file,.track-label,footer{
+  display:flex;align-items:center;gap:12px
+}
+header .wrap,.bar,.lead,.rail-head,figcaption,footer{justify-content:space-between}
+header .wrap{min-height:77px;flex-wrap:wrap;padding-block:12px}
+h1{font-size:1.16rem;letter-spacing:-.03em}
+h2{font-size:1.02rem;letter-spacing:-.015em}
+.brand{display:flex;align-items:center;gap:11px}
+.brand svg{color:var(--mint)}
+p,footer{color:var(--sub)}
+.lead{padding:24px 0;align-items:flex-start}
+.lead strong{font-weight:620;font-size:clamp(1.25rem,2.1vw,1.7rem);line-height:1.3;letter-spacing:-.025em}
+#hint{font-size:.913rem;margin-top:5px;max-width:80ch}
+#mode{color:var(--gold);font-size:.83rem;white-space:nowrap;margin-top:6px}
+#mode.real{color:var(--mint)}
+#alert{border:1px solid #997044;background:#352b20;color:#ffddac;padding:12px 16px;border-radius:6px;margin-bottom:16px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(282px,26vw,360px);gap:22px;align-items:start}
+.desk,.rail{min-width:0}
+.rail,.desk{background:var(--surface);border:1px solid var(--edge);border-radius:9px}
+.rail-head{padding:14px 16px;border-bottom:1px solid var(--edge)}
+#total{font: .84rem var(--mono);color:var(--sub)}
+ol{padding:8px;list-style:none;overflow-y:auto;max-height:58vh;overscroll-behavior:contain}
+li+li{margin-top:5px}
+.pick{width:100%;display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:8px;
+  text-align:left;padding:13px 10px;border:1px solid transparent;background:transparent;font-size:.94rem}
+.pick[aria-pressed=true]{background:#18332f;border-color:#55ae9e}
+.pick[aria-pressed=true] .index,.pick[aria-pressed=true] strong{color:var(--mint)}
+.index{font: .85rem/1.7 var(--mono);color:var(--sub)}
+.pick strong{display:block;line-height:1.4;margin-bottom:6px;font-weight:640;overflow-wrap:anywhere}
+.pick small,.clock,.track-label{font:.78rem/1.65 var(--mono);color:var(--sub)}
+.pick small{display:block}
+.pick span{min-width:0}
+.monitors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 14px 0}
+figure{min-width:0}
+figcaption{padding:0 0 11px;font-size:.86rem;font-weight:630}
+.clock{font-size:.82rem;color:#deebef}
+.stage{display:grid;place-items:center;min-height:180px;background:#090c0e;border-radius:4px;overflow:hidden}
+.frame{--aspect:1.777778;width:min(100%,calc(var(--aspect) * min(50vh,520px)));aspect-ratio:var(--aspect);position:relative}
+.frame video,.art,.art svg,.no-preview{width:100%;height:100%;position:absolute;inset:0}
+.art svg{background:#0b0e11}
+.no-preview{display:grid;align-content:center;justify-items:center;gap:8px;text-align:center;padding:12px;font-size:.86rem;color:var(--sub)}
+.no-preview svg{color:#8aa2ad}
+video{display:block;background:#050505;object-fit:contain}
+.guide{position:absolute;pointer-events:none;border:2px dashed #fff;outline:1px solid #101519;box-shadow:0 0 0 100vmax #16131775}
+#overlay{padding:10px 0 0;font-size:.89rem}
+#overlay input{width:18px;height:18px;vertical-align:middle;margin:0 6px 0 0}
+#ending{margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#ending-range{font-size:.84rem;white-space:pre-line;font-variant-numeric:tabular-nums}
+.guide.box{border:2px solid #ffdc72;box-shadow:none}
+.black-time{display:grid;place-items:center;position:absolute;inset:0;color:#dfe3e8;font: .85rem var(--mono)}
+.frame{overflow:hidden}
+.file{justify-content:space-between;margin-top:11px}
+.transport{display:grid;grid-template-columns:64px minmax(40px,1fr) 82px;align-items:center;gap:12px;margin:12px 0}
+.transport input{width:100%;margin:0;cursor:pointer}
+.transport button{padding:6px;min-height:36px;font-size:.81rem}
+.file button{font-size:.81rem;min-height:36px;padding:6px 10px}
+.media-status{font-size:.785rem;text-align:right;overflow-wrap:anywhere}
+.tools{flex-wrap:wrap}
+.bar{margin:16px 14px;flex-wrap:wrap}
+.actions{gap:8px}
+.switches{gap:3px}
+.switches button{min-height:36px;border-color:transparent;background:transparent;font-size:.84rem;padding:6px 10px}
+.switches button[aria-pressed=true]{color:var(--mint);background:#253e3b;border-color:#437d72}
+.actions button{min-height:36px;padding:6px 12px}
+.timeline{border-top:1px solid var(--edge);padding:16px 16px 4px}
+.track{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:center;margin-bottom:10px}
+.track-label{justify-content:center;color:#e3edef}
+.lane{height:20px;position:relative;background:#303840;border-radius:2px;overflow:hidden}
+.mark{position:absolute;top:3px;bottom:3px;min-width:3px;background:#91a5b1;border-radius:1px}
+.mark.current{top:0;bottom:0;background:var(--mint);z-index:1}
+.track .clock{font-size:.75rem;color:var(--sub)}
+.note{padding:14px 16px;align-items:flex-start;font-size:.89rem;line-height:1.55;border-top:1px solid var(--edge)}
+#detail{color:#dae5e9;max-width:82ch}
+details{margin-top:16px;padding:15px 16px;border:1px solid var(--edge);border-radius:8px}
+summary{cursor:pointer;font-size:.93rem;font-weight:600}
+details p{font-size:.85rem;margin:10px 0 4px}
+.margins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;margin-top:12px}
+.margins label{display:grid;grid-template-columns:55px minmax(40px,1fr) 64px;gap:9px;align-items:center;font-size:.84rem;color:var(--sub)}
+.margins input{width:100%;margin:0}
+.margins output{text-align:right;font-family:var(--mono)}
+#reset-margins{margin-top:16px;min-height:36px;font-size:.84rem}
+#empty{padding:18px;font-size:.9rem}
+footer{padding:22px 0;font-size:.785rem;gap:14px;flex-wrap:wrap}
+#notice{font-size:.86rem;color:#ffd69e;margin:16px 0 0;overflow-wrap:anywhere}
+@media(max-width:1060px){.workspace{grid-template-columns:minmax(0,1fr) 275px;gap:14px}.wrap{padding-inline:20px}}
+@media(max-width:880px){
+ .workspace{grid-template-columns:1fr}
+ ol{max-height:360px}.stage{min-height:130px}
+ .pick{padding-block:10px}.lead{padding:18px 0}.rail-head{padding-block:12px}
+}
+@media(max-width:600px){
+ header .wrap{min-height:64px}.wrap{padding-inline:12px}.brand{gap:7px}.brand svg{width:24px}
+ h1{font-size:1rem}.tools{gap:6px}.tools button{padding:6px 9px;font-size:.8rem}
+ .lead{display:block}.lead strong{display:block}.lead #mode{display:block}.lead #hint{font-size:.85rem}
+ .monitors{padding:10px;grid-template-columns:1fr;gap:15px}.frame{width:min(100%,calc(var(--aspect) * 32vh))}
+ .file{margin-top:7px}figcaption{padding-bottom:6px}.bar{margin:6px 10px 14px;gap:8px}
+ .switches button,.actions button{padding:5px 8px;min-height:40px}.actions{gap:6px}.timeline{padding-inline:10px}
+ .margins{grid-template-columns:1fr}.stage{min-height:110px}.note{font-size:.86rem}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">
+    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none">
+      <path d="M3 5h8v4H7v5H3zm0 22h8v-4H7v-5H3zM29 5h-8v4h4v5h4zm0 22h-8v-4h4v-5h4z" fill="currentColor"/>
+      <path d="M13 10l9 6-9 6z" fill="currentColor"/>
+    </svg>
+    <h1>VideoDiff</h1>
+  </div>
+  <div class="tools">
+    <input hidden id="report" type="file" accept=".json,application/json" aria-label="JSON report">
+    <button id="clear" hidden>Clear</button>
+    <button class="primary" id="open">
+      <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M2 5V3h6l2 2h7v3M2 5v11h14l2-8H5L2 16"/></svg>
+      Open report
+    </button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="lead">
+    <div><strong id="headline"></strong><p id="hint"></p></div>
+    <span id="mode"></span>
+  </div>
+  <p id="alert" role="alert" hidden></p>
+  <div class="workspace">
+    <div>
+      <section class="desk" aria-label="Media review">
+        <div id="monitors" class="monitors"></div>
+        <div class="bar">
+          <div class="switches" role="group" aria-label="Seek within selection">
+            <button data-pos="0">Start</button>
+            <button data-pos="0.5" aria-pressed="true">Middle</button>
+            <button data-pos="1">End</button>
+          </div>
+          <div class="actions">
+            <button id="prev">Previous</button>
+            <button id="next">Next</button>
+          </div>
+        </div>
+        <div id="timeline" class="timeline" aria-hidden="true"></div>
+        <div class="note"><p id="detail" role="status"></p></div>
+      </section>
+      <div id="overlay" hidden>
+  <label><input id="highlight" type="checkbox" checked> Highlight the estimated change area</label>
+</div>
+<div id="ending" hidden>
+  <button type="button" id="compare-end" aria-describedby="ending-range">Compare endings</button>
+  <p id="ending-range"></p>
+</div>
+      <p id="notice" hidden></p>
+    </div>
+    <section class="rail" aria-label="Review list">
+      <div class="rail-head"><h2>Changes</h2><span id="total"></span></div>
+      <ol aria-label="Reported intervals" id="items"></ol>
+      <p id="empty" hidden>No intervals in this report. Review the CLI result for skipped checks or warnings.</p>
+    </section>
+  </div>
+  <footer>
+    <span>Files stay in this tab. Reload to clear the review.</span>
+    <span>VideoDiff · Local viewer 1.0</span>
+  </footer>
+</main>
+<template id="monitor">
+  <figure>
+    <figcaption><span></span><span class="clock"></span></figcaption>
+    <div class="stage">
+      <div class="frame">
+        <div class="art" aria-hidden="true"></div>
+        <div class="no-preview" hidden>
+          <svg width="32" height="32" viewBox="0 0 32 32" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true">
+            <rect x="3" y="6" width="26" height="20" rx="3"/><path d="m13 12 8 4-8 4z"/>
+          </svg>
+          <span>Select the local export to preview it.</span>
+        </div>
+        <video playsinline muted preload="metadata" hidden></video>
+        <div class="guide" hidden></div>
+      </div>
+    </div>
+    <div class="transport" hidden>
+      <button class="play">Play</button>
+      <input class="seek" type="range" min="0" max="1" value="0" step="0.001">
+      <button class="sound">Unmute</button>
+    </div>
+    <div class="file">
+      <input type="file" accept="video/mp4,video/webm,video/quicktime,video/x-matroska,.mov,.mkv" hidden>
+      <button></button>
+      <p class="media-status" role="status"></p>
+    </div>
+  </figure>
+</template>
+<template id="scene">
+  <svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <rect width="640" height="360" fill="#ef9977"/>
+    <path d="M0 0h640v110C446 134 294 64 0 114Z" fill="#e68267"/>
+    <circle cx="414" cy="142" r="66" fill="#ffdb9c"/>
+    <path d="M0 190 135 144 232 178 322 152 378 184 475 171 587 127 640 143V224H0Z" fill="#ae605e"/>
+    <path d="m640 128-58 24-30 3-10 15-54 16-58 21-45 5H640Z" fill="#574158"/>
+    <path d="M0 205h640v155H0z" fill="#457580"/>
+    <path d="M0 233Q167 247 354 227T640 224V360H0Z" fill="#2f5363"/>
+    <path d="m378 206 70 0m-48 5h58m-85 6h66m-43 7h32m-11 7h41m-90 6h62m-20 8h29" stroke="#f8b585" stroke-width="3" stroke-linecap="round"/>
+    <path d="m0 124 90 14 63 42 39 5 74 40 36 17-52 11-140-12L0 259Z" fill="#303952"/>
+    <path d="M118 177 126 80h23l10 105z" fill="#fff1d2"/>
+    <path d="M142 80h7l10 105-13-4Z" fill="#d58d76"/>
+    <path d="M123 119l29 4 2 19-33-4z" fill="#cf4f39"/>
+    <path d="M119 77h38v7h-38zm3-17 16-12 15 12zM136 47h3v7h-3zm-1 48h5v9h-5z" fill="#19273b"/>
+    <path d="M125 61h26v16h-26z" fill="#ffd47e" stroke="#253249" stroke-width="3"/>
+    <path d="M135 61v16m9-16v16" stroke="#583f48" stroke-width="2"/>
+    <path d="M0 162 95 158 115 169 169 175 202 201 219 236 319 268 200 275 125 253 0 313Z" fill="#16293a"/>
+    <path d="M0 264 100 284 205 302 347 303 480 262 640 275V360H0Z" fill="#1b374a"/>
+    <g fill="none" stroke="#83a6a4" stroke-width="2.8" stroke-linecap="round">
+      <path d="M307 249h28m-17-24h29m103 28h36m-60 39h40m18-61h25m-244 48h34m-161-26h31m342-4h52m-23-23h45"/>
+    </g>
+    <path d="m467 250 65-2-9 10h-43z" fill="#0c2536"/>
+    <path d="M500 193v53h-28z" fill="#fbe8cd"/><path d="M504 210v35h20z" fill="#d45943"/>
+    <path d="M236 87q10-2 17 7 4-9 18-11m-81-33q9 0 13 5 6-7 14-7m78 63q6 0 10 5 4-7 12-6" fill="none" stroke="#493642" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M0 326 130 300 236 327 312 318 492 332 640 282v78H0Z" fill="#102232"/>
+    <g data-title>
+      <rect x="144" y="271" width="352" height="52" rx="4" fill="#101b28"/>
+      <text x="320" y="307" font-family="system-ui, sans-serif" font-size="30" text-anchor="middle" fill="#fff8e6" font-weight="750" letter-spacing="2">OPEN TODAY</text>
+    </g>
+  </svg>
+</template>
+<script>
+"use strict";
+const product = "VideoDiff";
+const labels = ["Original", "Revision"];
+const example = {
+  headline: "Two changes across both cuts",
+  durations: [12,14],
+  items: [
+    {title:"Inserted segment", art:"insert", ranges:[[5,5],[5,7]],
+      note:"Two seconds were added to the revision. The following scene now starts later."},
+    {title:"Changed image", art:"caption", ranges:[[8,10],[10,12]],
+      note:"Compare the captions. This edit is two seconds later in the revision. The CLI detects the image change without reading the words."}
+  ]
+};
+function adapt(report) {
+  assert(report.tool === "drzecik-video-diff" && report.schema_version === 1);
+  assert([0,1].includes(report.exit_code) && Array.isArray(report.warnings));
+  assert(Array.isArray(report.changes) && Array.isArray(report.audio.changes));
+  const durations = [report.inputs.before, report.inputs.after].map(x => number(x.duration_seconds));
+  const typeNames = new Map([
+    ["inserted", ["Inserted segment", "Inspect the added section in the revision. The original shows the cut point."]],
+    ["removed", ["Removed segment", "Inspect the removed section in the original. The revision shows the cut point."]],
+    ["replaced", ["Replaced image", "Compare the content at the two aligned times."]],
+    ["modified", ["Changed image", "Check the aligned frames for a local edit, a color change or a difference in encoding."]],
+    ["audio-changed", ["Audio level changed", "Unmute one player at a time and listen across the selection."]],
+    ["audio-track-added", ["Audio track added", "The original has no audio track. Check the revision with sound on."]],
+    ["audio-track-removed", ["Audio track removed", "The revision has no audio track. Confirm the change was intentional."]]
+  ]);
+  const changes = [...report.changes, ...report.audio.changes];
+  assert(changes.length <= 5000 && Boolean(changes.length) === Boolean(report.exit_code));
+  const items = changes.map(change => {
+    assert(typeNames.has(change.type));
+    const [title, reason] = typeNames.get(change.type);
+    const ranges = [change.before, change.after].map((r, i) => {
+      if (r === null) {
+        assert((i === 0 && change.type === "audio-track-added") || (i === 1 && change.type === "audio-track-removed"));
+        return [0, durations[i]];
+      }
+      return [number(r.start_seconds),number(r.end_seconds)];
+    });
+    let note = reason;
+    if (change.position_uncertainty_seconds != null && number(change.position_uncertainty_seconds) > 0) {
+      note += " The edit position is ambiguous over " + change.position_uncertainty_seconds + " seconds.";
+    }
+    const rect = change.region_percent;
+    let box;
+    if (rect && change.scope === "local") {
+      const [x,y,r,b] = [rect.left,rect.top,rect.right,rect.bottom].map(number);
+      assert(x < r && r <= 100 && y < b && b <= 100);
+      box = [y, 100-r, 100-b, x];
+    }
+    return {title, note, ranges, box};
+  });
+  const notices = new Map([
+    ["no-audio","Neither video has audio."],
+    ["extra-audio","Only the first audio track was used."],
+    ["extra-video","Only the first video stream was used."],
+    ["aspect-ratio","Aspect ratios differ. Review the framing."],
+    ["reduced-sampling","Sampling was reduced. Short edits may be missed."],
+    ["weak-alignment","Alignment is uncertain. Check the times manually."],
+    ["ambiguous-position","Some cut points are approximate."],
+    ["too-many-changes","The CLI truncated the list of changes."],
+    ["audio-not-decoded","Audio could not be compared."],
+    ["incomplete-decoding","Part of a track could not be decoded. Review the original files."],
+    ["decoder-errors","Decoder errors may affect this report."]
+  ]);
+  const notice = [...new Set(report.warnings.map(x =>
+    notices.get(x.code) || "Read the CLI warnings before drawing conclusions."))].join(" ");
+  const headline = items.length === 0 ? "No changes reported" :
+    items.length === 1 ? "One change to review" : items.length + " changes to review";
+  const hasAudio = [report.inputs.before.has_audio,report.inputs.after.has_audio];
+  // Only offer the shortcut when both remaining spans are almost equal.
+  // No detected edits is not a claim that the media are identical.
+  let ending;
+  if (report.changes.length && !report.warnings.some(w => w.code !== "no-audio")) {
+    const tail = durations.map((d,i) => {
+      const last = items.slice(0,report.changes.length).reduce((t,row) => Math.max(t,row.ranges[i][1]),0);
+      return [last,d];
+    });
+    const spans = tail.map(([a,b]) => b-a);
+    if (Math.min(...spans) >= 0.25 && Math.abs(spans[0]-spans[1]) <= 0.05) ending = tail;
+  }
+  return {headline, durations, items, notice, hasAudio, ending};
+}
+// Render only bounded numbers and labels from the local adapter.
+// No report text is treated as markup or used as a path or URL.
+const $ = id => document.getElementById(id);
+const seekButtons = [...document.querySelectorAll("[data-pos]")];
+const monitors = [];
+let state, selected = 0, pos = 0.5, sample = true, readNumber = 0;
+const pageSize = 60;
+function element(name, text, cls) {
+  const node = document.createElement(name);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function assert(valid) {
+  if (!valid) throw new Error("Unsupported report");
+}
+function number(n) {
+  assert(typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 604800);
+  return n;
+}
+function time(t) {
+  const ms = Math.round(t * 1000);
+  const two = n => String(n).padStart(2, "0");
+  const h = Math.floor(ms / 3600000);
+  return (h > 0 ? two(h) + ":" : "") + two(Math.floor(ms / 60000) % 60) + ":" +
+    two(Math.floor(ms / 1000) % 60) + "." + String(ms % 1000).padStart(3, "0");
+}
+function interval(pair) {
+  return pair[0] === pair[1] ? time(pair[0]) : time(pair[0]) + " – " + time(pair[1]);
+}
+function message(text) {
+  $("alert").textContent = text;
+  $("alert").hidden = !text;
+}
+function checkState(result) {
+  assert(result.durations.length === labels.length && result.items.length <= 5000);
+  result.durations.forEach(d => assert(number(d) > 0));
+  for (const item of result.items) {
+    assert(item.ranges.length === labels.length && item.title && item.note);
+    item.ranges.forEach((range, i) => {
+      assert(Array.isArray(range) && range.length === 2);
+      const [a, b] = range.map(number);
+      assert(a <= b && b <= result.durations[i] + 0.1);
+    });
+  }
+  return result;
+}
+function samplePicture(panel, item) {
+  const art = panel.art;
+  art.replaceChildren();
+  if (item.art === "black") {
+    art.style.background = "#020202";
+    art.append(element("span","Black interval · 1.000 s","black-time"));
+    return;
+  }
+  art.style.background = "";
+  const picture = $("scene").content.firstElementChild.cloneNode(true);
+  const title = picture.querySelector("[data-title]");
+  if (item.art === "insert" && panel.idx === 1) {
+    picture.querySelectorAll("path, circle, g:not([data-title])").forEach(n => n.remove());
+    picture.querySelector("rect").setAttribute("fill", "#554077");
+    title.setAttribute("transform", "translate(0 -117)");
+    title.querySelector("text").textContent = "DAY TWO";
+  } else if (item.art === "caption" && panel.idx === 1) {
+    title.querySelector("text").textContent = "CLOSED NOW";
+  } else if (item.art === "insert") {
+    title.remove();
+  }
+  art.append(picture);
+}
+function seek(panel) {
+  const item = state.items[selected];
+  if (!item) {
+    panel.clock.textContent = time(0);
+    return;
+  }
+  const [a, b] = item.ranges[panel.idx];
+  const stamp = Math.max(a, Math.min(b - 0.001, a + pos * (b - a)));
+  panel.clock.textContent = time(stamp);
+  if (sample) {
+    samplePicture(panel, item);
+  } else if (panel.ready) {
+    panel.video.pause();
+    panel.video.currentTime = Math.max(0, Math.min(stamp, panel.video.duration - 0.001));
+  }
+}
+function release(panel) {
+  panel.ready = false;
+  panel.mismatch = false;
+  if ($("compare-end")) $("compare-end").disabled = true;
+  panel.video.onloadedmetadata = panel.video.onerror = panel.video.ontimeupdate = null;
+  panel.video.pause();
+  panel.video.muted = true;
+  panel.video.removeAttribute("src");
+  panel.video.load();
+  if (panel.url) URL.revokeObjectURL(panel.url);
+  panel.url = "";
+  panel.video.hidden = true;
+  panel.transport.hidden = true;
+  panel.play.textContent = "Play";
+  panel.sound.textContent = "Unmute";
+  panel.frame.style.removeProperty("--aspect");
+  panel.file.value = "";
+  panel.placeholder.hidden = sample;
+  panel.art.hidden = !sample;
+  panel.art.replaceChildren();
+  panel.guide.hidden = true;
+  panel.pick.hidden = sample;
+  panel.status.textContent = "";
+  panel.status.parentElement.hidden = sample;
+}
+function attach(panel, file) {
+  if (sample || !file) return;
+  release(panel);
+  const fail = () => {
+    release(panel);
+    panel.status.textContent = "Cannot play this file. Check its format and try again.";
+  };
+  if (!/\.(mp4|mov|m4v|webm|mkv)$/i.test(file.name)) return fail();
+  panel.status.textContent = "Loading…";
+  const video = panel.video;
+  const url = URL.createObjectURL(file);
+  panel.url = url;
+  video.onerror = () => { if (url === panel.url) fail(); };
+  video.onloadedmetadata = () => {
+    if (url !== panel.url) return;
+    if (!video.videoWidth || !video.videoHeight || !Number.isFinite(video.duration)) return fail();
+    panel.ready = true;
+    panel.frame.style.setProperty("--aspect", video.videoWidth / video.videoHeight);
+    panel.placeholder.hidden = true;
+    video.hidden = false;
+    panel.transport.hidden = false;
+    panel.seek.max = String(video.duration);
+    panel.seek.value = "0";
+    panel.seek.setAttribute("aria-valuetext",time(0));
+    panel.sound.disabled = state.hasAudio?.[panel.idx] === false;
+    const mismatch = Math.abs(video.duration - state.durations[panel.idx]) > 0.45;
+    panel.mismatch = mismatch;
+    if ($("compare-end")) $("compare-end").disabled = !monitors.every(m => m.ready && !m.mismatch);
+    panel.status.textContent = mismatch ? "Duration differs. Check the file." :
+      video.videoWidth + " × " + video.videoHeight;
+    video.ontimeupdate = () => {
+      if (!panel.ready) return;
+      panel.clock.textContent = time(video.currentTime);
+      panel.seek.value = String(video.currentTime);
+      panel.seek.setAttribute("aria-valuetext",time(video.currentTime));
+      updateBox(panel);
+    };
+    seek(panel);
+    highlight();
+    margins();
+  };
+  video.src = url;
+}
+labels.forEach((label, idx) => {
+  const fig = $("monitor").content.firstElementChild.cloneNode(true);
+  const select = selector => fig.querySelector(selector);
+  const panel = {
+    idx, video: select("video"), frame: select(".frame"), file: select(".file input"), art: select(".art"),
+    transport: select(".transport"), play: select(".play"), seek: select(".seek"), sound: select(".sound"),
+    pick: select(".file button"), placeholder: select(".no-preview"), clock: select(".clock"),
+    status: select(".media-status"), guide: select(".guide")
+  };
+  select("figcaption span").textContent = label;
+  panel.video.setAttribute("aria-label", label);
+  panel.pick.textContent = "Choose " + label.toLowerCase();
+  panel.file.setAttribute("aria-label", label + " file");
+  panel.pick.onclick = () => panel.file.click();
+  panel.file.onchange = () => attach(panel, panel.file.files[0]);
+  panel.transport.setAttribute("role","group");
+  panel.transport.setAttribute("aria-label",label+" playback");
+  panel.seek.setAttribute("aria-label","Seek "+label.toLowerCase());
+  panel.seek.oninput = () => {
+    if (!panel.ready) return;
+    panel.video.currentTime = Number(panel.seek.value);
+    panel.seek.setAttribute("aria-valuetext",time(panel.video.currentTime));
+    updateBox(panel);
+    seekButtons.forEach(b => b.setAttribute("aria-pressed","false"));
+  };
+  panel.video.onplay = () => {
+    panel.play.textContent = "Pause";
+    seekButtons.forEach(b => b.setAttribute("aria-pressed","false"));
+  };
+  panel.video.onpause = () => panel.play.textContent = "Play";
+  panel.play.onclick = async () => {
+    if (!panel.ready) return;
+    if (!panel.video.paused) { panel.video.pause(); return; }
+    const url = panel.url;
+    try { await panel.video.play(); }
+    catch {
+      if (url === panel.url) panel.status.textContent = "Unable to play. Try a supported file.";
+    }
+  };
+  panel.sound.onclick = () => {
+    panel.video.muted = !panel.video.muted;
+    panel.sound.textContent = panel.video.muted ? "Unmute" : "Mute";
+  };
+  $("monitors").append(fig);
+  monitors.push(panel);
+});
+function drawTracks() {
+  $("timeline").replaceChildren();
+  state.durations.forEach((duration, idx) => {
+    const row = element("div", undefined, "track");
+    const lane = element("div", undefined, "lane");
+    for (const item of state.items) {
+      const [start, end] = item.ranges[idx];
+      const mark = element("i", undefined, "mark");
+      mark.style.left = "min(calc(100% - 3px)," + start * 100 / duration + "%)";
+      mark.style.width = (end - start) * 100 / duration + "%";
+      lane.append(mark);
+    }
+    row.append(element("span", idx ? "B" : "A", "track-label"), lane,
+      element("span", time(duration), "clock"));
+    $("timeline").append(row);
+  });
+}
+function drawItems(page) {
+  const list = $("items");
+  list.replaceChildren();
+  list.dataset.page = String(page);
+  const start = page * pageSize;
+  for (let i = start; i < Math.min(start + pageSize, state.items.length); i++) {
+    const item = state.items[i];
+    const row = element("li");
+    const button = element("button", undefined, "pick");
+    button.dataset.index = String(i);
+    const copy = element("span");
+    copy.append(element("strong", item.title));
+    item.ranges.forEach((range, idx) => {
+      const prefix = labels.length === 2 ? (idx ? "B  " : "A  ") : "";
+      copy.append(element("small", item.global ? "Whole export" : prefix + interval(range)));
+    });
+    button.append(element("span", String(i + 1).padStart(2, "0"), "index"), copy);
+    button.onclick = () => select(i);
+    button.onkeydown = e => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      select(Math.max(0,Math.min(state.items.length - 1,i + (e.key === "ArrowDown" ? 1 : -1))));
+      list.querySelector('[aria-pressed="true"]').focus();
+    };
+    row.append(button);
+    list.append(row);
+  }
+  list.scrollTop = 0;
+}
+function select(i) {
+  const item = state.items[i];
+  selected = i;
+  const page = Math.floor(i / pageSize);
+  if ($("items").dataset.page !== String(page)) drawItems(page);
+  $("prev").disabled = i === 0;
+  $("next").disabled = i >= state.items.length - 1;
+  $("total").textContent = (item ? i+1 : 0) + " / " + state.items.length;
+  $("empty").hidden = !!item;
+  $("detail").textContent = item ? item.note : "You can still attach the original media and inspect it manually.";
+  $("items").querySelectorAll(".pick").forEach(button => {
+    const active = Number(button.dataset.index) === selected;
+    button.setAttribute("aria-pressed", String(active));
+    if (active) {
+      const rail = $("items").getBoundingClientRect();
+      const bounds = button.getBoundingClientRect();
+      if (bounds.top < rail.top) $("items").scrollTop += bounds.top - rail.top - 8;
+      if (bounds.bottom > rail.bottom) $("items").scrollTop += bounds.bottom - rail.bottom + 8;
+    }
+  });
+  document.querySelectorAll(".lane").forEach(lane => {
+    lane.querySelector(".current")?.classList.remove("current");
+    if (item) lane.children[i].classList.add("current");
+  });
+  seekButtons.forEach(b => {
+    b.disabled = !item;
+    b.setAttribute("aria-pressed", String(Number(b.dataset.pos) === pos));
+  });
+  monitors.forEach(seek);
+  highlight();
+}
+function highlight() {
+  if (!$("overlay")) return;
+  const box = state.items[selected]?.box;
+  $("overlay").hidden = !box;
+  for (const panel of monitors) {
+    panel.guide.classList.add("box");
+    updateBox(panel);
+    if (box) panel.guide.style.inset = box.map(n => n+"%").join(" ");
+  }
+}
+function updateBox(panel) {
+  if (!$("overlay")) return;
+  const item = state.items[selected];
+  const t = panel.video.currentTime;
+  const range = item?.ranges[panel.idx];
+  panel.guide.hidden = !item?.box || !$("highlight").checked || !panel.ready || panel.mismatch ||
+    t < range[0] || t >= range[1];
+}
+function margins() {
+  if (!$("margins")) return;
+  const guide = monitors[0].guide;
+  guide.hidden = !$("margins").open;
+  const controls = [...$("margins").querySelectorAll("input")];
+  if (state.insets) controls.forEach((input,i) => {
+    input.max = String(Math.max(0,Number((99.999 - Number(controls[(i+2)%4].value)).toFixed(3))));
+  });
+  guide.style.inset = controls.map(input => {
+    const pct = input.value + "%";
+    input.nextElementSibling.textContent = pct;
+    input.setAttribute("aria-valuetext",pct);
+    return pct;
+  }).join(" ");
+}
+function resetMargins() {
+  $("margins").querySelectorAll("input").forEach((n,i) => {
+    n.max = state.insets ? "100" : "45";
+    n.step = state.insets ? "0.001" : "1";
+    n.value = state.insets ? String(state.insets[i]) : n.defaultValue;
+  });
+  margins();
+}
+function load(result, isSample) {
+  state = checkState(result);
+  sample = isSample;
+  pos = 0.5;
+  message("");
+  $("clear").hidden = sample;
+  $("mode").classList.toggle("real", !sample);
+  $("mode").textContent = sample ? "Illustrated sample" : "Local report";
+  $("headline").textContent = state.headline;
+  $("hint").textContent = sample ? "Explore the sample or open a JSON report from the CLI to review your own footage." :
+    "Choose the matching local " + (labels.length === 2 ? "exports" : "export") + " to preview the reported times. Playback starts muted.";
+  $("notice").textContent = state.notice || "";
+  $("notice").hidden = !state.notice;
+  if ($("highlight")) $("highlight").checked = true;
+  if ($("ending")) {
+    $("ending").hidden = !state.ending;
+    $("ending-range").textContent = state.ending ? state.ending.map((range,i) =>
+      labels[i] + "  " + interval(range)).join("\n") : "";
+  }
+  if ($("margins")) {
+    $("margins").open = false;
+    resetMargins();
+  }
+  monitors.forEach(release);
+  drawTracks();
+  drawItems(0);
+  select(0);
+}
+$("prev").onclick = () => select(selected - 1);
+$("next").onclick = () => select(selected + 1);
+seekButtons.forEach(button => button.onclick = () => {
+  pos = Number(button.dataset.pos);
+  select(selected);
+});
+if ($("highlight")) $("highlight").onchange = highlight;
+if ($("compare-end")) $("compare-end").onclick = () => {
+  if (!state.ending || !monitors.every(m => m.ready && !m.mismatch)) return;
+  monitors.forEach((panel,i) => {
+    const [a,b] = state.ending[i];
+    panel.video.pause();
+    panel.video.currentTime = (a+b)/2;
+    updateBox(panel);
+  });
+  seekButtons.forEach(b => b.setAttribute("aria-pressed","false"));
+  $("detail").textContent = "Inspect the picture after the last reported visual change. Select a change to return.";
+};
+if ($("margins")) {
+  $("margins").ontoggle = margins;
+  $("margins").oninput = margins;
+  $("reset-margins").onclick = resetMargins;
+  $("margins").onkeydown = event => {
+    if (event.target.type !== "range" || !state.insets) return;
+    const delta = {ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    event.target.valueAsNumber += delta;
+    margins();
+  };
+}
+$("open").onclick = () => $("report").click();
+$("clear").onclick = () => {
+  readNumber++;
+  load(example, true);
+  $("open").focus();
+};
+$("report").onchange = async () => {
+  const file = $("report").files[0];
+  if (!file) return;
+  $("report").value = "";
+  const ticket = ++readNumber;
+  try {
+    assert(file.size > 0 && file.size <= 8 * 1024 * 1024);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (ticket !== readNumber) return;
+    const encoding = bytes[0] === 255 && bytes[1] === 254 ? "utf-16le" : "utf-8";
+    const text = new TextDecoder(encoding, {fatal:true}).decode(bytes);
+    load(adapt(JSON.parse(text)),false);
+  } catch {
+    message("Cannot open this report. Choose a valid " + product +
+      " v1 JSON file up to 8 MiB with at most 5,000 intervals. The current review was kept.");
+  }
+};
+window.addEventListener("pagehide",() => {readNumber++; load(example,true);});
+load(example,true);
+</script>
+</body>
+</html>
