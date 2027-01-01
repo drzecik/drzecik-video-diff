@@ -2,7 +2,7 @@
 
 **A two-second insert shifted the timeline. Which shots actually changed?** Compare two video edits on aligned timelines. Jump straight to the changed shot in both exports.
 
-[Try the example](#compare-two-generated-clips) · [Set up for Codex or Claude Code](#use-with-codex-or-claude-code) · [Still image](docs/still.png)
+[Try the example](#compare-two-generated-clips) · [Quick install](#quick-install) · [Still image](docs/still.png)
 
 ![The same shot reads OPEN TODAY at 00:09 and CLOSED NOW at 00:11. The viewer first shows the insert, then the changed image.](docs/demo.gif)
 
@@ -59,6 +59,22 @@ The default samples at up to 30 fps. Use `--fps 60` for a short high-frame-rate 
 `--threshold` sets the image block difference threshold in percent, from 1 to 50. The default is 4. Lower values pick up smaller changes and more compression noise. The alignment uses small thumbnails, repeated visual anchors and bounded offset changes. Large reframes, long still scenes, repeated sequences and radical recuts can make the alignment ambiguous.
 
 Use trusted, self-contained local MP4, MOV, MKV, WebM, AVI or MPEG-TS files. Only the first video and audio streams are analyzed. Keep source files stable during the scan. Use a current FFmpeg build. Inspect weak alignment, decode warnings and truncated result lists before making a decision.
+
+## Quick install
+
+From a fresh, trusted project, install the skill for Codex and Claude Code with Node.js 22.20+ and npm. Running the tool requires Python 3.9+. Video analysis also needs FFmpeg and ffprobe on PATH.
+
+```sh
+npx skills@1.13.1 add drzecik/drzecik-video-diff -p --copy -a codex claude-code -s drzecik-video-diff
+```
+
+For one agent, keep only its name after `-a`. Review the prompts. This downloads the current GitHub version and makes separate project copies. Back up any existing edits first. The installer may send anonymous installation telemetry to skills.sh. Append `--no-telemetry` to opt out. For a fixed release or a setup without Node.js, use the [source ZIP](https://github.com/drzecik/drzecik-video-diff/releases/download/v1.0.0/drzecik-video-diff-source.zip) and the Python installer below.
+
+Open a new session and start with `$drzecik-video-diff` in Codex or `/drzecik-video-diff` in Claude Code. Try this request after the skill name.
+
+> Open the bundled review.html example. Which times should I compare after the two-second insert? Use the sample only.
+
+[Try the illustrated example without installing anything](https://drzecik.github.io/drzecik/#video-diff)
 
 ## Use with Codex or Claude Code
 
